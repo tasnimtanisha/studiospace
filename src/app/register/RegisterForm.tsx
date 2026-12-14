@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   AlertCircle,
@@ -18,15 +19,12 @@ import {
 
 import AuthTextField from "@/components/auth/AuthTextField";
 import PasswordField from "@/components/auth/PasswordField";
-import {
-  clearDemoSession,
-  getRoleLabel,
-  saveDemoSession,
-  type DemoRole,
-} from "@/lib/demo-session";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
+const API_BASE_URL = "http://localhost:5000";
+
+type DemoRole = "creator" | "studio-host";
 
 type RegisterFields = {
   name: string;
@@ -101,13 +99,12 @@ function validate(fields: RegisterFields): RegisterErrors {
 }
 
 export default function RegisterForm() {
+  const router = useRouter();
   const [fields, setFields] = useState<RegisterFields>(initialFields);
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [status, setStatus] = useState<"idle" | "submitting">("idle");
   const [formError, setFormError] = useState<string | null>(null);
-  const [session, setSession] = useState<{ name: string; email: string; role: DemoRole } | null>(
-    null,
-  );
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   function clearFieldError(field: keyof RegisterFields) {
     setErrors((prev) => {
@@ -145,100 +142,49 @@ export default function RegisterForm() {
 
     setErrors({});
     setFormError(null);
+    setSuccessMessage(null);
     setStatus("submitting");
 
-    // Demo only: simulate an account-creation round-trip, then persist a local session.
-    await new Promise((resolve) => setTimeout(resolve, 900));
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: fields.name.trim(),
+          email: fields.email.trim(),
+          password: fields.password,
+          role: fields.role,
+        }),
+      });
 
-    const name = fields.name.trim();
-    const email = fields.email.trim();
-    const role = fields.role;
-    saveDemoSession({ name, email, role });
-    setSession({ name, email, role });
-    setStatus("idle");
-  }
+      let data: unknown = null;
+      try {
+        data = await response.json();
+      } catch {
+        // Non-JSON response; fall back to a status-based message below.
+      }
 
-  function handleUseAnotherAccount() {
-    clearDemoSession();
-    setSession(null);
-    setFields(initialFields);
-    setErrors({});
-    setFormError(null);
-  }
+      if (!response.ok) {
+        const message =
+          typeof data === "object" &&
+          data !== null &&
+          typeof (data as { message?: unknown }).message === "string" &&
+          (data as { message: string }).message
+            ? (data as { message: string }).message
+            : `Request failed with status ${response.status}.`;
+        throw new Error(message);
+      }
 
-  if (session) {
-    const firstName = session.name.trim().split(/\s+/)[0] || "there";
-    const isHost = session.role === "studio-host";
-
-    return (
-      <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 text-center shadow-xl shadow-black/5 sm:p-8">
-        <div
-          className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400/0 via-emerald-400 to-emerald-400/0"
-          aria-hidden="true"
-        />
-        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/20 dark:text-emerald-400">
-          <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
-        </span>
-        <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
-          Account created
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Welcome to StudioSpace,{" "}
-          <span className="font-semibold text-foreground">{firstName}</span>.
-          Your demo account is ready to use on this device.
-        </p>
-
-        <dl className="mt-6 grid gap-4 rounded-xl border border-border bg-muted/40 p-4 text-left">
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Name
-            </dt>
-            <dd className="mt-0.5 text-sm font-semibold text-foreground">
-              {session.name}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Email
-            </dt>
-            <dd className="mt-0.5 truncate text-sm font-semibold text-foreground">
-              {session.email}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Account type
-            </dt>
-            <dd className="mt-1">
-              <span className="inline-flex items-center rounded-full border border-amber-400/20 bg-amber-400/10 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                {getRoleLabel(session.role)}
-              </span>
-            </dd>
-          </div>
-        </dl>
-
-        <div className="mt-6 space-y-3">
-          <Link
-            href={isHost ? "/become-a-host" : "/studios"}
-            className="btn h-11 w-full gap-2 rounded-full border-0 bg-amber-400 px-6 text-sm font-semibold text-neutral-950 shadow-none transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            {isHost ? "List your studio" : "Explore studios"}
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-          <button
-            type="button"
-            onClick={handleUseAnotherAccount}
-            className="btn h-11 w-full gap-2 rounded-full border border-border bg-background px-6 text-sm font-semibold text-foreground shadow-none transition hover:border-amber-400/60 hover:text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 dark:hover:text-amber-400"
-          >
-            Use a different account
-          </button>
-        </div>
-
-        <p className="mt-4 text-xs leading-5 text-muted-foreground">
-          This is a front-end demo — no account data leaves this browser yet.
-        </p>
-      </div>
-    );
+      setSuccessMessage("Account created successfully. Redirecting to login...");
+      router.push("/login");
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "Unable to create the account. Please try again.",
+      );
+      setStatus("idle");
+    }
   }
 
   return (
@@ -268,7 +214,7 @@ export default function RegisterForm() {
             value={fields.name}
             onChange={(value) => updateField("name", value)}
             icon={User}
-            placeholder="e.g. Ayesha Rahman"
+            placeholder="Enter your name"
             autoComplete="name"
             error={errors.name}
           />
@@ -290,7 +236,7 @@ export default function RegisterForm() {
             label="Password"
             value={fields.password}
             onChange={(value) => updateField("password", value)}
-            placeholder="Create a password"
+            placeholder="Create password"
             autoComplete="new-password"
             hint={`Use at least ${MIN_PASSWORD_LENGTH} characters.`}
             error={errors.password}
@@ -366,6 +312,19 @@ export default function RegisterForm() {
           </div>
         )}
 
+        {successMessage && (
+          <div
+            role="status"
+            className="mt-5 flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-3 text-sm text-emerald-700 dark:text-emerald-400"
+          >
+            <CheckCircle2
+              className="mt-0.5 h-4 w-4 shrink-0"
+              aria-hidden="true"
+            />
+            <p>{successMessage}</p>
+          </div>
+        )}
+
         <button
           type="submit"
           disabled={status === "submitting"}
@@ -391,9 +350,9 @@ export default function RegisterForm() {
           aria-hidden="true"
         />
         <p>
-          <span className="font-semibold text-foreground">Demo mode:</span> your
-          session is stored in this browser only, so you can test the flow
-          before real authentication is connected.
+          <span className="font-semibold text-foreground">Stored securely:</span>{" "}
+          your details are sent to the StudioSpace API and saved in MongoDB.
+          Passwords are hashed before storage.
         </p>
       </div>
 

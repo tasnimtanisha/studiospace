@@ -19,6 +19,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Project (studiospace)
 
 - Single-package Next.js 16.5.1 (App Router) + React 19 + TypeScript (`strict: true`). App code is under `src/`; import alias `@/*` -> `./src/*` (`tsconfig.json`).
+- Auth API is a separate Express app in `../server` (default `http://localhost:5000`). Client calls live in `src/lib/api.ts` and use `NEXT_PUBLIC_API_URL`; `NEXT_PUBLIC_*` is inlined, so restart `next dev` after changing it. Login/register state is localStorage-only (`src/lib/demo-session.ts`), with no token.
 - Commands (`package.json`): `npm run dev` (`next dev`), `npm run build` (`next build`), `npm run start` (`next start`), `npm run lint` (`eslint`). No test script/config is defined.
 
 ## Structure / conventions

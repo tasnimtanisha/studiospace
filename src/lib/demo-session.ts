@@ -19,7 +19,7 @@ const CHANGE_EVENT = "studiospace:demo-session-change";
 let cachedRaw: string | null | undefined;
 let cachedSession: DemoSession | null = null;
 
-function isDemoRole(value: unknown): value is DemoRole {
+export function isDemoRole(value: unknown): value is DemoRole {
   return value === "creator" || value === "studio-host";
 }
 

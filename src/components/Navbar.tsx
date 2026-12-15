@@ -3,8 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
-import { Aperture, LogOut, Menu, Moon, Sun, X } from "lucide-react";
+import { useState } from "react";
+import { Aperture, LogOut, Menu, X } from "lucide-react";
+import { FiUser } from "react-icons/fi";
 
 import {
   clearDemoSession,
@@ -19,8 +20,6 @@ const navLinks = [
   { label: "How It Works", href: "/how-it-works" },
   { label: "About Us", href: "/about" },
 ];
-
-const emptySubscribe = () => () => {};
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -40,11 +39,6 @@ export default function Navbar() {
   const pathname = usePathname();
   const session = useDemoSession();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof document === "undefined") return true;
-    return document.documentElement.classList.contains("dark");
-  });
 
   // Close mobile menu when route/path changes (render-time guard avoids effect setState)
   const [prevPathname, setPrevPathname] = useState(pathname);
@@ -52,17 +46,6 @@ export default function Navbar() {
     setPrevPathname(pathname);
     if (mobileOpen) setMobileOpen(false);
   }
-
-  const toggleTheme = () => {
-    const next = !isDark;
-    setIsDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("theme", next ? "dark" : "light");
-    } catch {
-      // ignore storage errors
-    }
-  };
 
   const handleSignOut = () => {
     clearDemoSession();
@@ -116,14 +99,14 @@ export default function Navbar() {
 
         {/* Right actions */}
         <div className="hidden items-center gap-2 md:flex">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={mounted && isDark ? "Switch to light mode" : "Switch to dark mode"}
+          <Link
+            href="/profile"
+            aria-label="Profile"
+            title="Profile"
             className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-400"
           >
-            {mounted && isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-          </button>
+            <FiUser className="h-5 w-5" aria-hidden="true" />
+          </Link>
           {session ? (
             <>
               <span
@@ -172,14 +155,14 @@ export default function Navbar() {
 
         {/* Mobile controls */}
         <div className="flex items-center gap-2 md:hidden">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={mounted && isDark ? "Switch to light mode" : "Switch to dark mode"}
+          <Link
+            href="/profile"
+            aria-label="Profile"
+            title="Profile"
             className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-400"
           >
-            {mounted && isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-          </button>
+            <FiUser className="h-5 w-5" aria-hidden="true" />
+          </Link>
           <button
             type="button"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
@@ -223,31 +206,29 @@ export default function Navbar() {
             })}
             <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-4">
               {session ? (
-                <>
-                  <div className="col-span-2 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400 text-xs font-bold text-neutral-950">
-                        {initialsFor(session)}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-white">
-                          {session.name}
-                        </p>
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-400/80">
-                          {getRoleLabel(session.role)}
-                        </p>
-                      </div>
+                <div className="col-span-2 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400 text-xs font-bold text-neutral-950">
+                      {initialsFor(session)}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-white">
+                        {session.name}
+                      </p>
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-400/80">
+                        {getRoleLabel(session.role)}
+                      </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleSignOut}
-                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-400"
-                    >
-                      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                      Sign out
-                    </button>
                   </div>
-                </>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-400"
+                  >
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    Sign out
+                  </button>
+                </div>
               ) : (
                 <>
                   <Link

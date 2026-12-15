@@ -76,7 +76,7 @@ export default function Navbar() {
         <Link href="/" className="group flex shrink-0 items-center gap-3">
           <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-amber-400/10 ring-1 ring-amber-400/30">
             <Image
-              src="/images/logo.jpg"
+              src="/images/logo.webp"
               alt="StudioSpace logo"
               fill
               sizes="40px"

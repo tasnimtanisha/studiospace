@@ -22,7 +22,7 @@ type Slide = {
 
 const slides: Slide[] = [
   {
-    image: "/images/hero-podcast.jpg",
+    image: "/images/hero-podcast.webp",
     alt: "Podcast studio with microphones and warm lighting",
     eyebrow: "Premium creative spaces",
     headline: "Find & Book Premium Creative Spaces Instantly",
@@ -32,7 +32,7 @@ const slides: Slide[] = [
     secondaryCta: { label: "Host Your Space", href: "/studios" },
   },
   {
-    image: "/images/photo-studio.jpg",
+    image: "/images/photo-studio.webp",
     alt: "Bright photography studio with cyclorama and lighting",
     eyebrow: "Built for the shot",
     headline: "Daylight & Cyclorama Photography Lofts",
@@ -42,7 +42,7 @@ const slides: Slide[] = [
     secondaryCta: { label: "Host Your Space", href: "/studios" },
   },
   {
-    image: "/images/sound-stage.jpg",
+    image: "/images/sound-stage.webp",
     alt: "Professional sound stage with production lighting",
     eyebrow: "Sound on. World off.",
     headline: "Full-Scale Sound Stages & Music Suites",

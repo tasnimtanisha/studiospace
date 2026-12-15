@@ -29,7 +29,7 @@ export const studios: Studio[] = [
     reviewCount: 128,
     capacity: 4,
     hourlyRate: 2800,
-    image: "/images/img-1.jpeg",
+    image: "/images/img-1.webp",
     description:
       "A broadcast-grade podcast suite with four Shure SM7B mics, full acoustic treatment, and a multi-camera setup built for video-first shows and branded interviews.",
     amenities: [
@@ -50,7 +50,7 @@ export const studios: Studio[] = [
     reviewCount: 104,
     capacity: 3,
     hourlyRate: 2400,
-    image: "/images/img-7.jpeg",
+    image: "/images/img-7.webp",
     description:
       "A warm two-host podcast room with timber slat walls, Rode Procaster mics, and a dual-camera rig for clips that are ready to publish the same day.",
     amenities: [
@@ -71,7 +71,7 @@ export const studios: Studio[] = [
     reviewCount: 63,
     capacity: 2,
     hourlyRate: 1800,
-    image: "/images/img-12.jpeg",
+    image: "/images/img-12.webp",
     description:
       "A compact solo and duo podcast booth with a Neumann U87, soundproofed walls, and a simple one-button record setup for first-time hosts and quick pickups.",
     amenities: [
@@ -92,7 +92,7 @@ export const studios: Studio[] = [
     reviewCount: 96,
     capacity: 8,
     hourlyRate: 4500,
-    image: "/images/img-2.jpeg",
+    image: "/images/img-2.webp",
     description:
       "A sun-drenched photography loft with a 3.6m cyclorama, full strobe kit, and a private styling corner for editorial, portrait, and product shoots.",
     amenities: [
@@ -113,7 +113,7 @@ export const studios: Studio[] = [
     reviewCount: 132,
     capacity: 10,
     hourlyRate: 5200,
-    image: "/images/img-8.jpeg",
+    image: "/images/img-8.webp",
     description:
       "A bright editorial studio built around a 4m infinity cove, Profoto strobes, and a moveable prop wall for fashion campaigns and clean e-commerce sets.",
     amenities: [
@@ -134,7 +134,7 @@ export const studios: Studio[] = [
     reviewCount: 81,
     capacity: 6,
     hourlyRate: 3800,
-    image: "/images/img-13.jpeg",
+    image: "/images/img-13.webp",
     description:
       "A tidy product photography bay with a rotating table, softbox array, and macro rail for marketplace catalogues and close-up detail shots.",
     amenities: [
@@ -155,7 +155,7 @@ export const studios: Studio[] = [
     reviewCount: 74,
     capacity: 25,
     hourlyRate: 7500,
-    image: "/images/img-3.jpeg",
+    image: "/images/img-3.webp",
     description:
       "A 2,400 sq ft sound stage with 14 ft ceilings, rigging points, and a dedicated load-in ramp for film, TVC, and music video productions.",
     amenities: [
@@ -176,7 +176,7 @@ export const studios: Studio[] = [
     reviewCount: 68,
     capacity: 40,
     hourlyRate: 6800,
-    image: "/images/img-9.jpeg",
+    image: "/images/img-9.webp",
     description:
       "A 3,000 sq ft blackout stage with a pre-lit set corner, overhead rigging, and a separate production office for commercials and indie film shoots.",
     amenities: [
@@ -197,7 +197,7 @@ export const studios: Studio[] = [
     reviewCount: 92,
     capacity: 30,
     hourlyRate: 7200,
-    image: "/images/img-4.jpeg",
+    image: "/images/img-4.webp",
     description:
       "A clean 2,800 sq ft cyclorama stage with 16 ft ceilings, silent air conditioning, and a loading dock for larger crews and vehicle shots.",
     amenities: [
@@ -218,7 +218,7 @@ export const studios: Studio[] = [
     reviewCount: 61,
     capacity: 3,
     hourlyRate: 1800,
-    image: "/images/img-5.jpeg",
+    image: "/images/img-5.webp",
     description:
       "An intimate, fully treated vocal booth with a Neumann TLM 103, Apollo interface, and an engineer on request for fast, focused sessions.",
     amenities: [
@@ -239,7 +239,7 @@ export const studios: Studio[] = [
     reviewCount: 53,
     capacity: 12,
     hourlyRate: 4800,
-    image: "/images/img-10.jpeg",
+    image: "/images/img-10.webp",
     description:
       "A warm, wood-lined recording room for full bands, featuring a live drum room, a vintage amp collection, and a Pro Tools HDX control room.",
     amenities: [
@@ -260,7 +260,7 @@ export const studios: Studio[] = [
     reviewCount: 47,
     capacity: 8,
     hourlyRate: 3600,
-    image: "/images/img-14.jpeg",
+    image: "/images/img-14.webp",
     description:
       "An intimate live room with a baby grand piano, vintage Fender amps, and a compact console for stripped-back sessions, rehearsals, and live takes.",
     amenities: [
@@ -281,7 +281,7 @@ export const studios: Studio[] = [
     reviewCount: 89,
     capacity: 6,
     hourlyRate: 3500,
-    image: "/images/img-6.jpeg",
+    image: "/images/img-6.webp",
     description:
       "A plug-and-play live streaming studio with three-camera switching, RGB lighting, and 1 Gbps upload for multi-platform broadcasts and product launches.",
     amenities: [
@@ -302,7 +302,7 @@ export const studios: Studio[] = [
     reviewCount: 76,
     capacity: 8,
     hourlyRate: 4200,
-    image: "/images/img-11.jpeg",
+    image: "/images/img-11.webp",
     description:
       "A control-room style streaming space with four-camera switching, a green-screen wall, and redundant fibre lines for webinars, launches, and live panels.",
     amenities: [
@@ -323,7 +323,7 @@ export const studios: Studio[] = [
     reviewCount: 64,
     capacity: 5,
     hourlyRate: 3000,
-    image: "/images/img-15.jpeg",
+    image: "/images/img-15.webp",
     description:
       "A creator-friendly streaming room with neon accent lighting, a podcast desk, and pre-built scenes for YouTube, Twitch, and Facebook Live.",
     amenities: [

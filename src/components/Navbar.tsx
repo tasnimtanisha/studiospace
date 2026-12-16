@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Aperture, LogOut, Menu, X } from "lucide-react";
 import { FiUser } from "react-icons/fi";
 
@@ -21,6 +21,79 @@ const navLinks = [
   { label: "About Us", href: "/about" },
 ];
 
+const USER_STORAGE_KEY = "studiospace_user";
+const AUTH_CHANGE_EVENT = "studiospace:auth-change";
+
+type StoredUser = {
+  id?: unknown;
+  _id?: unknown;
+  name?: unknown;
+  email?: unknown;
+  role?: unknown;
+};
+
+let cachedUserRaw: string | null | undefined;
+let cachedStoredUser: DemoSession | null = null;
+
+function readStoredUserRaw() {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(USER_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function parseStoredUser(raw: string | null): DemoSession | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as StoredUser;
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const name = typeof parsed.name === "string" ? parsed.name.trim() : "";
+    const email = typeof parsed.email === "string" ? parsed.email.trim() : "";
+    const role =
+      parsed.role === "studio-host" || parsed.role === "creator"
+        ? parsed.role
+        : "creator";
+    if (!email && !name) return null;
+    return {
+      name: name || email.split("@")[0] || "Account",
+      email,
+      role,
+      signedInAt: new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function getStoredUserSession() {
+  const raw = readStoredUserRaw();
+  if (cachedUserRaw === raw) return cachedStoredUser;
+  cachedUserRaw = raw;
+  cachedStoredUser = parseStoredUser(raw);
+  return cachedStoredUser;
+}
+
+function subscribeStoredUser(onStoreChange: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const handleChange = () => {
+    cachedUserRaw = undefined;
+    onStoreChange();
+  };
+  window.addEventListener("storage", handleChange);
+  window.addEventListener(AUTH_CHANGE_EVENT, handleChange);
+  // Support common custom event names some apps dispatch after auth updates.
+  window.addEventListener("studiospace_user:change", handleChange);
+  window.addEventListener("auth-change", handleChange);
+  return () => {
+    window.removeEventListener("storage", handleChange);
+    window.removeEventListener(AUTH_CHANGE_EVENT, handleChange);
+    window.removeEventListener("studiospace_user:change", handleChange);
+    window.removeEventListener("auth-change", handleChange);
+  };
+}
+
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   if (href.startsWith("/#")) return false;
@@ -37,7 +110,14 @@ function initialsFor(session: DemoSession) {
 
 export default function Navbar() {
   const pathname = usePathname();
-  const session = useDemoSession();
+  const demoSession = useDemoSession();
+  const storedUserSession = useSyncExternalStore(
+    subscribeStoredUser,
+    getStoredUserSession,
+    () => null,
+  );
+  const session = storedUserSession ?? demoSession;
+  const isLoggedIn = Boolean(storedUserSession ?? demoSession);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   // Close mobile menu when route/path changes (render-time guard avoids effect setState)
@@ -48,7 +128,15 @@ export default function Navbar() {
   }
 
   const handleSignOut = () => {
+    try {
+      window.localStorage.removeItem(USER_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors.
+    }
     clearDemoSession();
+    // Notify same-tab listeners (storage event doesn't fire in the same tab).
+    window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
+    window.dispatchEvent(new Event("studiospace_user:change"));
     setMobileOpen(false);
   };
 
@@ -95,6 +183,22 @@ export default function Navbar() {
               </Link>
             );
           })}
+          {storedUserSession && (
+            <Link
+              href="/my-bookings"
+              className={[
+                "relative px-3 py-2 text-sm font-medium transition-colors",
+                isActive(pathname, "/my-bookings")
+                  ? "text-amber-400"
+                  : "text-zinc-300 hover:text-white",
+              ].join(" ")}
+            >
+              My Bookings
+              {isActive(pathname, "/my-bookings") && (
+                <span className="absolute inset-x-3 -bottom-[23px] h-0.5 rounded-full bg-amber-400" />
+              )}
+            </Link>
+          )}
         </div>
 
         {/* Right actions */}
@@ -204,6 +308,25 @@ export default function Navbar() {
                 </Link>
               );
             })}
+            {storedUserSession && (
+              <Link
+                href="/my-bookings"
+                onClick={() => setMobileOpen(false)}
+                className={[
+                  "rounded-lg px-3 py-3 text-sm font-medium transition-colors",
+                  isActive(pathname, "/my-bookings")
+                    ? "bg-amber-400/10 text-amber-400"
+                    : "text-zinc-300 hover:bg-white/5 hover:text-white",
+                ].join(" ")}
+              >
+                <span className="flex items-center justify-between">
+                  My Bookings
+                  {isActive(pathname, "/my-bookings") && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                  )}
+                </span>
+              </Link>
+            )}
             <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-4">
               {session ? (
                 <div className="col-span-2 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">

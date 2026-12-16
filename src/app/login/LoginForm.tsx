@@ -114,6 +114,8 @@ export default function LoginForm() {
       }
 
       localStorage.setItem("studiospace_user", JSON.stringify(user));
+      window.dispatchEvent(new Event("studiospace:auth-change"));
+      window.dispatchEvent(new Event("studiospace_user:change"));
       router.push("/");
     } catch (error) {
       setFormError(

@@ -175,6 +175,7 @@ export default async function StudioDetailsPage({ params }: StudioPageProps) {
             </div>
 
             <BookingCard
+              studioId={studio.id}
               studioTitle={studio.title}
               hourlyRate={studio.hourlyRate}
             />

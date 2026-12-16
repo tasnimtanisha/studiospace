@@ -1,8 +1,16 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { CalendarDays, CheckCircle2, Clock, Sparkles } from "lucide-react";
+import {
+  AlertCircle,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  Sparkles,
+} from "lucide-react";
 
+import { API_BASE_URL } from "@/lib/api";
 import { formatBdt } from "@/lib/format";
 
 type Feedback = {
@@ -10,19 +18,49 @@ type Feedback = {
   message: string;
 };
 
+type StoredUser = {
+  id?: unknown;
+  _id?: unknown;
+  name?: unknown;
+  email?: unknown;
+};
+
 const START_HOURS = Array.from({ length: 12 }, (_, index) => index + 9);
 const DURATIONS = [1, 2, 3, 4, 5, 6, 8];
 
 function formatHour(hour: number) {
-  const suffix = hour >= 12 ? "PM" : "AM";
-  const display = hour % 12 === 0 ? 12 : hour % 12;
+  const normalized = ((hour % 24) + 24) % 24;
+  const suffix = normalized >= 12 ? "PM" : "AM";
+  const display = normalized % 12 === 0 ? 12 : normalized % 12;
   return `${display}:00 ${suffix}`;
 }
 
+function readStoredUser(): { id: string; name: string; email: string } | null {
+  try {
+    const raw = localStorage.getItem("studiospace_user");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredUser;
+    const id =
+      typeof parsed.id === "string"
+        ? parsed.id
+        : typeof parsed._id === "string"
+          ? parsed._id
+          : "";
+    const name = typeof parsed.name === "string" ? parsed.name.trim() : "";
+    const email = typeof parsed.email === "string" ? parsed.email.trim() : "";
+    if (!id || !name || !email) return null;
+    return { id, name, email };
+  } catch {
+    return null;
+  }
+}
+
 export default function BookingCard({
+  studioId,
   studioTitle,
   hourlyRate,
 }: {
+  studioId: string;
   studioTitle: string;
   hourlyRate: number;
 }) {
@@ -30,12 +68,16 @@ export default function BookingCard({
   const [startTime, setStartTime] = useState("10:00");
   const [duration, setDuration] = useState(2);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const total = hourlyRate * duration;
-  const startLabel = formatHour(Number(startTime.split(":")[0]));
+  const startHour = Number(startTime.split(":")[0]);
+  const startLabel = formatHour(startHour);
+  const endLabel = formatHour(startHour + duration);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
 
     if (!date) {
       setFeedback({
@@ -45,15 +87,104 @@ export default function BookingCard({
       return;
     }
 
+    const startHourValue = Number(startTime.split(":")[0]);
+    if (
+      !Number.isInteger(startHourValue) ||
+      startHourValue < 0 ||
+      startHourValue > 23
+    ) {
+      setFeedback({
+        type: "error",
+        message: "Please choose a valid start time.",
+      });
+      return;
+    }
+
+    if (!Number.isInteger(duration) || duration < 1 || duration > 12) {
+      setFeedback({
+        type: "error",
+        message: "Please choose a valid duration.",
+      });
+      return;
+    }
+
+    if (startHourValue + duration > 24) {
+      setFeedback({
+        type: "error",
+        message: "Bookings must end by 12:00 AM. Choose an earlier start time or shorter duration.",
+      });
+      return;
+    }
+
+    const user = readStoredUser();
+    if (!user) {
+      setFeedback({
+        type: "error",
+        message: "Please log in to book this studio.",
+      });
+      return;
+    }
+
     const formattedDate = new Date(`${date}T00:00:00`).toLocaleDateString(
       "en-US",
       { weekday: "short", month: "short", day: "numeric", year: "numeric" },
     );
 
-    setFeedback({
-      type: "success",
-      message: `Booking requested for ${studioTitle} on ${formattedDate} at ${startLabel} for ${duration} ${duration === 1 ? "hour" : "hours"} — total ${formatBdt(total)}. We'll email you to confirm.`,
-    });
+    setIsSubmitting(true);
+    setFeedback(null);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/bookings`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          studioId,
+          studioTitle,
+          bookingDate: date,
+          startTime,
+          durationHours: duration,
+          userId: user.id,
+          userName: user.name,
+          userEmail: user.email,
+        }),
+      });
+
+      let payload: unknown = null;
+      try {
+        payload = await response.json();
+      } catch {
+        // Non-JSON response; fall back to a status-based message below.
+      }
+
+      if (!response.ok) {
+        const message =
+          typeof payload === "object" &&
+          payload !== null &&
+          typeof (payload as { message?: unknown }).message === "string" &&
+          (payload as { message: string }).message
+            ? (payload as { message: string }).message
+            : `Booking failed (status ${response.status}).`;
+        throw new Error(message);
+      }
+
+      setFeedback({
+        type: "success",
+        message: `Booking confirmed for ${studioTitle} on ${formattedDate}, ${startLabel}-${endLabel} (${duration} ${duration === 1 ? "hour" : "hours"}). Total ${formatBdt(total)}.`,
+      });
+    } catch (error) {
+      const isNetworkError =
+        error instanceof TypeError && /fetch/i.test(error.message);
+      setFeedback({
+        type: "error",
+        message: isNetworkError
+          ? "Could not reach the server. Make sure the API is running and try again."
+          : error instanceof Error
+            ? error.message
+            : "Unable to create the booking. Please try again.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -101,6 +232,7 @@ export default function BookingCard({
                 setDate(event.target.value);
                 setFeedback(null);
               }}
+              required
               className="mt-2 h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-400/30 dark:[color-scheme:dark]"
             />
           </div>
@@ -166,8 +298,7 @@ export default function BookingCard({
             <div>
               <p className="text-sm font-semibold">Estimated total</p>
               <p className="text-xs text-muted-foreground">
-                {duration} {duration === 1 ? "hour" : "hours"} ×{" "}
-                {formatBdt(hourlyRate)}
+                {duration} {duration === 1 ? "hour" : "hours"} · {startLabel}-{endLabel}
               </p>
             </div>
             <p className="text-xl font-bold text-amber-600 dark:text-amber-400">
@@ -177,9 +308,17 @@ export default function BookingCard({
 
           <button
             type="submit"
-            className="btn h-12 w-full gap-2 rounded-full border-0 bg-amber-400 text-sm font-semibold text-neutral-950 shadow-none transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            disabled={isSubmitting}
+            className="btn h-12 w-full gap-2 rounded-full border-0 bg-amber-400 text-sm font-semibold text-neutral-950 shadow-none transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-70"
           >
-            Book Studio
+            {isSubmitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Booking...
+              </>
+            ) : (
+              "Book Studio"
+            )}
           </button>
         </form>
 
@@ -200,7 +339,7 @@ export default function BookingCard({
                 aria-hidden="true"
               />
             ) : (
-              <Clock
+              <AlertCircle
                 className="mt-0.5 h-4 w-4 shrink-0"
                 aria-hidden="true"
               />

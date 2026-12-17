@@ -3,16 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { Aperture, LogOut, Menu, X } from "lucide-react";
 import { FiUser } from "react-icons/fi";
 
-import {
-  clearDemoSession,
-  getRoleLabel,
-  useDemoSession,
-  type DemoSession,
-} from "@/lib/demo-session";
+import { authClient } from "@/lib/auth-client";
+import { clearAuthState, useAuthUser, type AuthUser } from "@/lib/auth-state";
+import { getRoleLabel } from "@/lib/demo-session";
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -21,87 +18,14 @@ const navLinks = [
   { label: "About Us", href: "/about" },
 ];
 
-const USER_STORAGE_KEY = "studiospace_user";
-const AUTH_CHANGE_EVENT = "studiospace:auth-change";
-
-type StoredUser = {
-  id?: unknown;
-  _id?: unknown;
-  name?: unknown;
-  email?: unknown;
-  role?: unknown;
-};
-
-let cachedUserRaw: string | null | undefined;
-let cachedStoredUser: DemoSession | null = null;
-
-function readStoredUserRaw() {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage.getItem(USER_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function parseStoredUser(raw: string | null): DemoSession | null {
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as StoredUser;
-    if (typeof parsed !== "object" || parsed === null) return null;
-    const name = typeof parsed.name === "string" ? parsed.name.trim() : "";
-    const email = typeof parsed.email === "string" ? parsed.email.trim() : "";
-    const role =
-      parsed.role === "studio-host" || parsed.role === "creator"
-        ? parsed.role
-        : "creator";
-    if (!email && !name) return null;
-    return {
-      name: name || email.split("@")[0] || "Account",
-      email,
-      role,
-      signedInAt: new Date().toISOString(),
-    };
-  } catch {
-    return null;
-  }
-}
-
-function getStoredUserSession() {
-  const raw = readStoredUserRaw();
-  if (cachedUserRaw === raw) return cachedStoredUser;
-  cachedUserRaw = raw;
-  cachedStoredUser = parseStoredUser(raw);
-  return cachedStoredUser;
-}
-
-function subscribeStoredUser(onStoreChange: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const handleChange = () => {
-    cachedUserRaw = undefined;
-    onStoreChange();
-  };
-  window.addEventListener("storage", handleChange);
-  window.addEventListener(AUTH_CHANGE_EVENT, handleChange);
-  // Support common custom event names some apps dispatch after auth updates.
-  window.addEventListener("studiospace_user:change", handleChange);
-  window.addEventListener("auth-change", handleChange);
-  return () => {
-    window.removeEventListener("storage", handleChange);
-    window.removeEventListener(AUTH_CHANGE_EVENT, handleChange);
-    window.removeEventListener("studiospace_user:change", handleChange);
-    window.removeEventListener("auth-change", handleChange);
-  };
-}
-
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   if (href.startsWith("/#")) return false;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function initialsFor(session: DemoSession) {
-  const source = session.name.trim() || session.email;
+function initialsFor(user: AuthUser) {
+  const source = user.name.trim() || user.email;
   const parts = source.split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
@@ -110,14 +34,7 @@ function initialsFor(session: DemoSession) {
 
 export default function Navbar() {
   const pathname = usePathname();
-  const demoSession = useDemoSession();
-  const storedUserSession = useSyncExternalStore(
-    subscribeStoredUser,
-    getStoredUserSession,
-    () => null,
-  );
-  const session = storedUserSession ?? demoSession;
-  const isLoggedIn = Boolean(storedUserSession ?? demoSession);
+  const { user: session } = useAuthUser();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   // Close mobile menu when route/path changes (render-time guard avoids effect setState)
@@ -128,15 +45,8 @@ export default function Navbar() {
   }
 
   const handleSignOut = () => {
-    try {
-      window.localStorage.removeItem(USER_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors.
-    }
-    clearDemoSession();
-    // Notify same-tab listeners (storage event doesn't fire in the same tab).
-    window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
-    window.dispatchEvent(new Event("studiospace_user:change"));
+    void authClient.signOut().catch(() => {});
+    clearAuthState();
     setMobileOpen(false);
   };
 
@@ -183,7 +93,7 @@ export default function Navbar() {
               </Link>
             );
           })}
-          {storedUserSession && (
+          {session && (
             <Link
               href="/my-bookings"
               className={[
@@ -308,7 +218,7 @@ export default function Navbar() {
                 </Link>
               );
             })}
-            {storedUserSession && (
+            {session && (
               <Link
                 href="/my-bookings"
                 onClick={() => setMobileOpen(false)}

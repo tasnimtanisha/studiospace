@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import AuthTextField from "@/components/auth/AuthTextField";
+import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import PasswordField from "@/components/auth/PasswordField";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -206,7 +207,18 @@ export default function RegisterForm() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="mt-8">
+      <div className="mt-8">
+        <GoogleSignInButton />
+        <div className="my-6 flex items-center gap-3">
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            or register with email
+          </span>
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} noValidate className="mt-0">
         <div className="space-y-5">
           <AuthTextField
             id="name"

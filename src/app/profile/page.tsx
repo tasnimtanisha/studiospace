@@ -1,28 +1,12 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Mail, Shield, User } from "lucide-react";
 
-import { clearDemoSession, getRoleLabel, type DemoRole } from "@/lib/demo-session";
-
-type StoredUser = {
-  name?: string;
-  email?: string;
-  role?: DemoRole | string;
-};
-
-function readStoredUser(): StoredUser | null {
-  try {
-    const raw = localStorage.getItem("studiospace_user");
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as unknown;
-    if (typeof parsed !== "object" || parsed === null) return null;
-    return parsed as StoredUser;
-  } catch {
-    return null;
-  }
-}
+import { authClient } from "@/lib/auth-client";
+import { clearAuthState, useAuthUser } from "@/lib/auth-state";
+import { getRoleLabel } from "@/lib/demo-session";
 
 function formatRole(role: unknown): string {
   if (role === "creator" || role === "studio-host") return getRoleLabel(role);
@@ -44,10 +28,8 @@ function initialsFor(name: string, email: string) {
 
 export default function ProfilePage() {
   const router = useRouter();
-  const [user] = useState<StoredUser | null | undefined>(() => {
-    if (typeof window === "undefined") return undefined;
-    return readStoredUser();
-  });
+  const { user: currentUser, isPending } = useAuthUser();
+  const user = isPending ? undefined : currentUser;
 
   useEffect(() => {
     if (user === null) {
@@ -56,12 +38,8 @@ export default function ProfilePage() {
   }, [user, router]);
 
   const handleLogout = () => {
-    try {
-      localStorage.removeItem("studiospace_user");
-    } catch {
-      // ignore storage errors
-    }
-    clearDemoSession();
+    void authClient.signOut().catch(() => {});
+    clearAuthState();
     router.push("/login");
   };
 

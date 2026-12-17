@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+
+import { getAuthHeaders, useAuthUser } from "@/lib/auth-state";
 import {
   AlertCircle,
   CalendarDays,
@@ -13,13 +15,6 @@ import {
   MapPin,
   X,
 } from "lucide-react";
-
-type StoredUser = {
-  id?: unknown;
-  _id?: unknown;
-  name?: unknown;
-  email?: unknown;
-};
 
 type SessionUser = {
   id: string;
@@ -39,27 +34,7 @@ type Booking = {
   createdAt?: string | null;
 };
 
-const API_BASE_URL = "http://localhost:5000";
-
-function readStoredUser(): SessionUser | null {
-  try {
-    const raw = localStorage.getItem("studiospace_user");
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as StoredUser;
-    const id =
-      typeof parsed.id === "string"
-        ? parsed.id
-        : typeof parsed._id === "string"
-          ? parsed._id
-          : "";
-    const name = typeof parsed.name === "string" ? parsed.name.trim() : "";
-    const email = typeof parsed.email === "string" ? parsed.email.trim() : "";
-    if (!id || !email) return null;
-    return { id, name: name || "Creator", email };
-  } catch {
-    return null;
-  }
-}
+const PROXY_BASE_URL = "/api/proxy";
 
 function formatDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value || "Date TBD";
@@ -146,7 +121,8 @@ function normalizeBooking(value: unknown): Booking | null {
 
 export default function MyBookingsClient() {
   const router = useRouter();
-  const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
+  const { user: currentUser, isPending } = useAuthUser();
+  const user: SessionUser | null | undefined = isPending ? undefined : currentUser;
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -155,12 +131,10 @@ export default function MyBookingsClient() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    const stored = readStoredUser();
-    setUser(stored);
-    if (!stored) {
+    if (user === null) {
       router.replace("/login");
     }
-  }, [router]);
+  }, [user, router]);
 
   useEffect(() => {
     if (!user) return;
@@ -176,8 +150,8 @@ export default function MyBookingsClient() {
           userEmail: currentUser.email,
         });
         const response = await fetch(
-          `${API_BASE_URL}/api/bookings?${params.toString()}`,
-          { signal: controller.signal },
+          `${PROXY_BASE_URL}/bookings?${params.toString()}`,
+          { signal: controller.signal, headers: getAuthHeaders() },
         );
 
         let payload: unknown = null;
@@ -268,10 +242,10 @@ export default function MyBookingsClient() {
         userEmail: user.email,
       });
       const response = await fetch(
-        `${API_BASE_URL}/api/bookings/${encodeURIComponent(bookingId)}/cancel?${params.toString()}`,
+        `${PROXY_BASE_URL}/bookings/${encodeURIComponent(bookingId)}/cancel?${params.toString()}`,
         {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...getAuthHeaders() },
           body: JSON.stringify({ userId: user.id, userEmail: user.email }),
         },
       );

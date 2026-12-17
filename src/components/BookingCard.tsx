@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   CalendarDays,
@@ -10,19 +11,12 @@ import {
   Sparkles,
 } from "lucide-react";
 
-import { API_BASE_URL } from "@/lib/api";
+import { getAuthHeaders, useAuthUser } from "@/lib/auth-state";
 import { formatBdt } from "@/lib/format";
 
 type Feedback = {
   type: "success" | "error";
   message: string;
-};
-
-type StoredUser = {
-  id?: unknown;
-  _id?: unknown;
-  name?: unknown;
-  email?: unknown;
 };
 
 const START_HOURS = Array.from({ length: 12 }, (_, index) => index + 9);
@@ -33,26 +27,6 @@ function formatHour(hour: number) {
   const suffix = normalized >= 12 ? "PM" : "AM";
   const display = normalized % 12 === 0 ? 12 : normalized % 12;
   return `${display}:00 ${suffix}`;
-}
-
-function readStoredUser(): { id: string; name: string; email: string } | null {
-  try {
-    const raw = localStorage.getItem("studiospace_user");
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as StoredUser;
-    const id =
-      typeof parsed.id === "string"
-        ? parsed.id
-        : typeof parsed._id === "string"
-          ? parsed._id
-          : "";
-    const name = typeof parsed.name === "string" ? parsed.name.trim() : "";
-    const email = typeof parsed.email === "string" ? parsed.email.trim() : "";
-    if (!id || !name || !email) return null;
-    return { id, name, email };
-  } catch {
-    return null;
-  }
 }
 
 export default function BookingCard({
@@ -69,15 +43,65 @@ export default function BookingCard({
   const [duration, setDuration] = useState(2);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCheckingBooking, setIsCheckingBooking] = useState(false);
+  const [alreadyBooked, setAlreadyBooked] = useState(false);
+  const { user: authUser } = useAuthUser();
+  const userId = authUser?.id ?? "";
+  const userEmail = authUser?.email ?? "";
 
   const total = hourlyRate * duration;
   const startHour = Number(startTime.split(":")[0]);
   const startLabel = formatHour(startHour);
   const endLabel = formatHour(startHour + duration);
 
+  useEffect(() => {
+    if (!userId || !userEmail) return;
+
+    let isActive = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsCheckingBooking(true);
+    setAlreadyBooked(false);
+
+    const params = new URLSearchParams({ userId, userEmail });
+
+    fetch(`/api/proxy/bookings?${params.toString()}`, {
+      headers: getAuthHeaders(),
+    })
+      .then((res) => res.json().then((payload) => ({ ok: res.ok, payload })))
+      .then(({ ok, payload }) => {
+        if (!isActive) return;
+        if (!ok || typeof payload !== "object" || payload === null) {
+          setAlreadyBooked(false);
+          return;
+        }
+        const bookings = Array.isArray((payload as { bookings?: unknown }).bookings)
+          ? ((payload as { bookings: Array<{ studioId?: unknown; status?: unknown }> }).bookings)
+          : [];
+        const hasActiveBookingForStudio = bookings.some(
+          (b) =>
+            typeof b.studioId === "string" &&
+            b.studioId === studioId &&
+            (b.status === undefined || b.status === null || b.status !== "cancelled"),
+        );
+        setAlreadyBooked(hasActiveBookingForStudio);
+      })
+      .catch(() => {
+        if (!isActive) return;
+        setAlreadyBooked(false);
+      })
+      .finally(() => {
+        if (!isActive) return;
+        setIsCheckingBooking(false);
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [studioId, userId, userEmail]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || alreadyBooked) return;
 
     if (!date) {
       setFeedback({
@@ -116,8 +140,7 @@ export default function BookingCard({
       return;
     }
 
-    const user = readStoredUser();
-    if (!user) {
+    if (!authUser) {
       setFeedback({
         type: "error",
         message: "Please log in to book this studio.",
@@ -134,18 +157,18 @@ export default function BookingCard({
     setFeedback(null);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/bookings`, {
+      const response = await fetch("/api/proxy/bookings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
         body: JSON.stringify({
           studioId,
           studioTitle,
           bookingDate: date,
           startTime,
           durationHours: duration,
-          userId: user.id,
-          userName: user.name,
-          userEmail: user.email,
+          userId: authUser.id,
+          userName: authUser.name,
+          userEmail: authUser.email,
         }),
       });
 
@@ -171,6 +194,7 @@ export default function BookingCard({
         type: "success",
         message: `Booking confirmed for ${studioTitle} on ${formattedDate}, ${startLabel}-${endLabel} (${duration} ${duration === 1 ? "hour" : "hours"}). Total ${formatBdt(total)}.`,
       });
+      setAlreadyBooked(true);
     } catch (error) {
       const isNetworkError =
         error instanceof TypeError && /fetch/i.test(error.message);
@@ -306,20 +330,39 @@ export default function BookingCard({
             </p>
           </div>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="btn h-12 w-full gap-2 rounded-full border-0 bg-amber-400 text-sm font-semibold text-neutral-950 shadow-none transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-70"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Booking...
-              </>
-            ) : (
-              "Book Studio"
-            )}
-          </button>
+          {alreadyBooked ? (
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled
+                className="btn h-12 w-full gap-2 rounded-full border-0 bg-amber-400/60 text-sm font-semibold text-neutral-950 shadow-none cursor-not-allowed"
+              >
+                Already Booked
+              </button>
+              <p className="text-center text-xs text-muted-foreground">
+                You already have an active booking for this studio.{" "}
+                <Link href="/my-bookings" className="underline underline-offset-2 hover:text-foreground">
+                  View my bookings
+                </Link>
+                .
+              </p>
+            </div>
+          ) : (
+            <button
+              type="submit"
+              disabled={isSubmitting || isCheckingBooking}
+              className="btn h-12 w-full gap-2 rounded-full border-0 bg-amber-400 text-sm font-semibold text-neutral-950 shadow-none transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Booking...
+                </>
+              ) : (
+                "Book Studio"
+              )}
+            </button>
+          )}
         </form>
 
         {feedback && (

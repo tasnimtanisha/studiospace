@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 
 import AuthTextField from "@/components/auth/AuthTextField";
+import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import PasswordField from "@/components/auth/PasswordField";
+import { saveJwtToken, saveStoredUser } from "@/lib/auth-state";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
@@ -108,14 +110,34 @@ export default function LoginForm() {
         throw new Error(message);
       }
 
-      const user = (data as { user?: unknown } | null)?.user;
+      const payload = (data ?? {}) as Record<string, unknown>;
+      const user = payload.user;
       if (typeof user !== "object" || user === null) {
         throw new Error("The server returned an unexpected response.");
       }
 
-      localStorage.setItem("studiospace_user", JSON.stringify(user));
-      window.dispatchEvent(new Event("studiospace:auth-change"));
-      window.dispatchEvent(new Event("studiospace_user:change"));
+      const account = user as Record<string, unknown>;
+      const id =
+        typeof account.id === "string"
+          ? account.id
+          : typeof account._id === "string"
+            ? account._id
+            : "";
+      const email = typeof account.email === "string" ? account.email : "";
+      const name = typeof account.name === "string" ? account.name : "";
+      if (!id || !email) {
+        throw new Error("The server returned an unexpected response.");
+      }
+
+      saveStoredUser({
+        id,
+        email,
+        name,
+        role: account.role === "studio-host" ? "studio-host" : "creator",
+      });
+      if (typeof payload.token === "string" && payload.token) {
+        saveJwtToken(payload.token);
+      }
       router.push("/");
     } catch (error) {
       setFormError(
@@ -146,7 +168,18 @@ export default function LoginForm() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="mt-8">
+      <div className="mt-8">
+        <GoogleSignInButton />
+        <div className="my-6 flex items-center gap-3">
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            or continue with email
+          </span>
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} noValidate className="mt-0">
         <div className="space-y-5">
           <AuthTextField
             id="email"

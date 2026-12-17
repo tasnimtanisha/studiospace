@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   AlertCircle,
   CalendarDays,
@@ -43,70 +42,30 @@ export default function BookingCard({
   const [duration, setDuration] = useState(2);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isCheckingBooking, setIsCheckingBooking] = useState(false);
-  const [alreadyBooked, setAlreadyBooked] = useState(false);
   const { user: authUser } = useAuthUser();
-  const userId = authUser?.id ?? "";
-  const userEmail = authUser?.email ?? "";
+  const today = new Date().toISOString().split("T")[0];
 
   const total = hourlyRate * duration;
   const startHour = Number(startTime.split(":")[0]);
   const startLabel = formatHour(startHour);
   const endLabel = formatHour(startHour + duration);
 
-  useEffect(() => {
-    if (!userId || !userEmail) return;
-
-    let isActive = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsCheckingBooking(true);
-    setAlreadyBooked(false);
-
-    const params = new URLSearchParams({ userId, userEmail });
-
-    fetch(`/api/proxy/bookings?${params.toString()}`, {
-      headers: getAuthHeaders(),
-    })
-      .then((res) => res.json().then((payload) => ({ ok: res.ok, payload })))
-      .then(({ ok, payload }) => {
-        if (!isActive) return;
-        if (!ok || typeof payload !== "object" || payload === null) {
-          setAlreadyBooked(false);
-          return;
-        }
-        const bookings = Array.isArray((payload as { bookings?: unknown }).bookings)
-          ? ((payload as { bookings: Array<{ studioId?: unknown; status?: unknown }> }).bookings)
-          : [];
-        const hasActiveBookingForStudio = bookings.some(
-          (b) =>
-            typeof b.studioId === "string" &&
-            b.studioId === studioId &&
-            (b.status === undefined || b.status === null || b.status !== "cancelled"),
-        );
-        setAlreadyBooked(hasActiveBookingForStudio);
-      })
-      .catch(() => {
-        if (!isActive) return;
-        setAlreadyBooked(false);
-      })
-      .finally(() => {
-        if (!isActive) return;
-        setIsCheckingBooking(false);
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, [studioId, userId, userEmail]);
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isSubmitting || alreadyBooked) return;
+    if (isSubmitting) return;
 
     if (!date) {
       setFeedback({
         type: "error",
         message: "Please choose a date before booking.",
+      });
+      return;
+    }
+
+    if (date < today) {
+      setFeedback({
+        type: "error",
+        message: "Please choose today or a future date.",
       });
       return;
     }
@@ -166,6 +125,8 @@ export default function BookingCard({
           bookingDate: date,
           startTime,
           durationHours: duration,
+          hourlyRate,
+          totalAmount: total,
           userId: authUser.id,
           userName: authUser.name,
           userEmail: authUser.email,
@@ -194,7 +155,6 @@ export default function BookingCard({
         type: "success",
         message: `Booking confirmed for ${studioTitle} on ${formattedDate}, ${startLabel}-${endLabel} (${duration} ${duration === 1 ? "hour" : "hours"}). Total ${formatBdt(total)}.`,
       });
-      setAlreadyBooked(true);
     } catch (error) {
       const isNetworkError =
         error instanceof TypeError && /fetch/i.test(error.message);
@@ -252,6 +212,7 @@ export default function BookingCard({
               id="booking-date"
               type="date"
               value={date}
+              min={today}
               onChange={(event) => {
                 setDate(event.target.value);
                 setFeedback(null);
@@ -330,39 +291,20 @@ export default function BookingCard({
             </p>
           </div>
 
-          {alreadyBooked ? (
-            <div className="space-y-2">
-              <button
-                type="button"
-                disabled
-                className="btn h-12 w-full gap-2 rounded-full border-0 bg-amber-400/60 text-sm font-semibold text-neutral-950 shadow-none cursor-not-allowed"
-              >
-                Already Booked
-              </button>
-              <p className="text-center text-xs text-muted-foreground">
-                You already have an active booking for this studio.{" "}
-                <Link href="/my-bookings" className="underline underline-offset-2 hover:text-foreground">
-                  View my bookings
-                </Link>
-                .
-              </p>
-            </div>
-          ) : (
-            <button
-              type="submit"
-              disabled={isSubmitting || isCheckingBooking}
-              className="btn h-12 w-full gap-2 rounded-full border-0 bg-amber-400 text-sm font-semibold text-neutral-950 shadow-none transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Booking...
-                </>
-              ) : (
-                "Book Studio"
-              )}
-            </button>
-          )}
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="btn h-12 w-full gap-2 rounded-full border-0 bg-amber-400 text-sm font-semibold text-neutral-950 shadow-none transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Booking...
+              </>
+            ) : (
+              "Book Studio"
+            )}
+          </button>
         </form>
 
         {feedback && (

@@ -228,13 +228,9 @@ export default function MyBookingsClient() {
       return;
     }
 
-    const previousStatus = target.status;
     setError(null);
+    setSuccessMessage(null);
     setCancellingId(bookingId);
-    // Update UI immediately so the status displays as cancelled.
-    setBookings((prev) =>
-      prev.map((b) => (b.id === bookingId ? { ...b, status: "cancelled" } : b)),
-    );
 
     try {
       const params = new URLSearchParams({
@@ -254,7 +250,7 @@ export default function MyBookingsClient() {
       try {
         payload = await response.json();
       } catch {
-        // fall back below
+        // Non-JSON response; fall back to a status-based message below.
       }
 
       if (!response.ok) {
@@ -264,40 +260,17 @@ export default function MyBookingsClient() {
           typeof (payload as { message?: unknown }).message === "string"
             ? (payload as { message: string }).message
             : `Failed to cancel booking (status ${response.status}).`;
-
-        // If it was already cancelled server-side, keep UI cancelled.
-        if (response.status === 409 && /already cancelled/i.test(message)) {
-          setPendingCancelId(null);
-          setSuccessMessage("Booking cancelled");
-          return;
-        }
-        throw new Error(message);
+        setError(message);
+        setPendingCancelId(null);
+        setCancellingId(null);
+        return;
       }
 
+      setBookings((prev) => prev.filter((b) => b.id !== bookingId));
       setPendingCancelId(null);
-      setSuccessMessage("Booking cancelled");
-
-      const updated =
-        typeof payload === "object" && payload !== null
-          ? (payload as { booking?: unknown }).booking
-          : null;
-      if (typeof updated === "object" && updated !== null) {
-        const u = updated as Record<string, unknown>;
-        const nextStatus =
-          typeof u.status === "string" && u.status ? u.status : "cancelled";
-        setBookings((prev) =>
-          prev.map((b) =>
-            b.id === bookingId ? { ...b, status: nextStatus } : b,
-          ),
-        );
-      }
+      setSuccessMessage("Booking cancelled.");
+      setCancellingId(null);
     } catch (err) {
-      // Revert optimistic update on failure.
-      setBookings((prev) =>
-        prev.map((b) =>
-          b.id === bookingId ? { ...b, status: previousStatus } : b,
-        ),
-      );
       const isNetworkError =
         err instanceof TypeError && /fetch/i.test(err.message);
       setError(
@@ -307,7 +280,7 @@ export default function MyBookingsClient() {
             ? err.message
             : "Unable to cancel the booking. Please try again.",
       );
-    } finally {
+      setPendingCancelId(null);
       setCancellingId(null);
     }
   }

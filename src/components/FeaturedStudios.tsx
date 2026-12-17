@@ -42,16 +42,6 @@ export default function FeaturedStudios() {
             <StudioCard key={studio.id} studio={studio} />
           ))}
         </div>
-
-        <div className="mt-10 flex justify-center">
-          <Link
-            href="/studios"
-            className="btn h-11 gap-2 rounded-full border border-border bg-card px-6 text-sm font-semibold text-foreground shadow-none transition hover:border-amber-400/60 hover:text-amber-500 dark:hover:text-amber-400"
-          >
-            View All Studios
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
       </div>
     </section>
   );

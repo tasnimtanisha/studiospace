@@ -8,7 +8,11 @@ import { auth } from "@/lib/auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const BACKEND_ORIGIN = "http://localhost:5000";
+const BACKEND_ORIGIN = (
+  process.env.BACKEND_ORIGIN ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
 const INTERNAL_API_SECRET =
   process.env.INTERNAL_API_SECRET || "studiospace-internal-secret";
 

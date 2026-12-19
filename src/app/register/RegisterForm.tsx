@@ -229,6 +229,7 @@ export default function RegisterForm() {
             placeholder="Enter your name"
             autoComplete="name"
             error={errors.name}
+            requiredIndicator={false}
           />
 
           <AuthTextField
@@ -241,6 +242,7 @@ export default function RegisterForm() {
             placeholder="you@example.com"
             autoComplete="email"
             error={errors.email}
+            requiredIndicator={false}
           />
 
           <PasswordField
@@ -252,6 +254,7 @@ export default function RegisterForm() {
             autoComplete="new-password"
             hint={`Use at least ${MIN_PASSWORD_LENGTH} characters.`}
             error={errors.password}
+            requiredIndicator={false}
           />
 
           <PasswordField
@@ -263,6 +266,7 @@ export default function RegisterForm() {
             autoComplete="new-password"
             hint="Re-enter the same password to confirm."
             error={errors.confirmPassword}
+            requiredIndicator={false}
           />
 
           <fieldset>

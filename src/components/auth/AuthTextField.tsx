@@ -12,6 +12,7 @@ type AuthTextFieldProps = {
   placeholder?: string;
   autoComplete?: string;
   error?: string;
+  requiredIndicator?: boolean;
 };
 
 export default function AuthTextField({
@@ -24,16 +25,22 @@ export default function AuthTextField({
   placeholder,
   autoComplete,
   error,
+  requiredIndicator = true,
 }: AuthTextFieldProps) {
   const errorId = `${id}-error`;
 
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium text-foreground">
-        {label}{" "}
-        <span className="text-amber-500 dark:text-amber-400" aria-hidden="true">
-          *
-        </span>
+        {label}
+        {requiredIndicator ? (
+          <>
+            {" "}
+            <span className="text-amber-500 dark:text-amber-400" aria-hidden="true">
+              *
+            </span>
+          </>
+        ) : null}
       </label>
       <div className="relative mt-2">
         <Icon

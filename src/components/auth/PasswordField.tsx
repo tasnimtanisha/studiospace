@@ -12,6 +12,7 @@ type PasswordFieldProps = {
   autoComplete?: string;
   hint?: string;
   error?: string;
+  requiredIndicator?: boolean;
 };
 
 export default function PasswordField({
@@ -23,6 +24,7 @@ export default function PasswordField({
   autoComplete,
   hint,
   error,
+  requiredIndicator = true,
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
   const errorId = `${id}-error`;
@@ -32,10 +34,15 @@ export default function PasswordField({
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium text-foreground">
-        {label}{" "}
-        <span className="text-amber-500 dark:text-amber-400" aria-hidden="true">
-          *
-        </span>
+        {label}
+        {requiredIndicator ? (
+          <>
+            {" "}
+            <span className="text-amber-500 dark:text-amber-400" aria-hidden="true">
+              *
+            </span>
+          </>
+        ) : null}
       </label>
       <div className="relative mt-2">
         <Lock

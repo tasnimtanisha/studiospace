@@ -20,10 +20,10 @@ import {
 import AuthTextField from "@/components/auth/AuthTextField";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import PasswordField from "@/components/auth/PasswordField";
+import { postAuth } from "@/lib/api";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
-const API_BASE_URL = "http://localhost:5000";
 
 type DemoRole = "creator" | "studio-host";
 
@@ -147,34 +147,12 @@ export default function RegisterForm() {
     setStatus("submitting");
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: fields.name.trim(),
-          email: fields.email.trim(),
-          password: fields.password,
-          role: fields.role,
-        }),
+      await postAuth("/api/auth/register", {
+        name: fields.name.trim(),
+        email: fields.email.trim(),
+        password: fields.password,
+        role: fields.role,
       });
-
-      let data: unknown = null;
-      try {
-        data = await response.json();
-      } catch {
-        // Non-JSON response; fall back to a status-based message below.
-      }
-
-      if (!response.ok) {
-        const message =
-          typeof data === "object" &&
-          data !== null &&
-          typeof (data as { message?: unknown }).message === "string" &&
-          (data as { message: string }).message
-            ? (data as { message: string }).message
-            : `Request failed with status ${response.status}.`;
-        throw new Error(message);
-      }
 
       setSuccessMessage("Account created successfully. Redirecting to login...");
       router.push("/login");

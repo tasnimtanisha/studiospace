@@ -1,8 +1,12 @@
 import type { DemoRole } from "@/lib/demo-session";
 
 // Client-side env vars must be prefixed with NEXT_PUBLIC_ in Next.js.
+// In production, default to same-origin (empty base) so we never leak localhost.
+// For local dev against the standalone Express server, set NEXT_PUBLIC_API_URL
+// (e.g. http://localhost:5000) or rely on the development default below.
 export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+  process.env.NEXT_PUBLIC_API_URL ??
+  (process.env.NODE_ENV === "development" ? "http://localhost:5000" : "")
 ).replace(/\/$/, "");
 
 export type AuthUser = {

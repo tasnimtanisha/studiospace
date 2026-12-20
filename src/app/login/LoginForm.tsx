@@ -15,11 +15,11 @@ import {
 import AuthTextField from "@/components/auth/AuthTextField";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import PasswordField from "@/components/auth/PasswordField";
+import { API_BASE_URL } from "@/lib/api";
 import { saveJwtToken, saveStoredUser } from "@/lib/auth-state";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
-const API_BASE_URL = "http://localhost:5000";
 
 type LoginFields = {
   email: string;
